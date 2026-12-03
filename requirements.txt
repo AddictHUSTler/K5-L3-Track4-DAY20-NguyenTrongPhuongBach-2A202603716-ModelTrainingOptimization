@@ -1,0 +1,8 @@
+# Tested 2026-12-03 on macOS (M4, MPS) with Python 3.12. Colab: torch/torchvision are preinstalled, keep them.
+ultralytics==8.4.226
+torch>=2.4
+torchvision>=0.19
+pyyaml>=6
+numpy>=1.26
+pillow>=10
+matplotlib>=3.8

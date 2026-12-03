@@ -1,0 +1,125 @@
+
+<!-- ======================= BASELINE ======================= -->
+<section class="board" id="smoke" data-sec="s4" data-group="1 · Baseline" data-title="Chạy thử 1 phút, và bẫy coco128" style="--c:var(--s4);--ct:var(--s4t)">
+  <style>
+    #smoke .trap{display:grid;grid-template-columns:1fr auto 1fr;gap:calc(var(--u)*1);align-items:center}
+    #smoke .box{border-radius:calc(var(--u)*.7);padding:calc(var(--u)*.8);text-align:center;font-size:calc(var(--u)*1.05)}
+    #smoke .box b{display:block;font:800 calc(var(--u)*1.6)/1.1 var(--f-display)}
+    #smoke .eq{font:800 calc(var(--u)*2.4)/1 var(--f-display);color:var(--bad)}
+    #smoke .ring{position:relative;border:2px dashed var(--bad);border-radius:calc(var(--u)*1);padding:calc(var(--u)*1.6) calc(var(--u)*1) calc(var(--u)*1)}
+    #smoke .ring>span{position:absolute;top:calc(var(--u)*-.8);left:calc(var(--u)*1);background:var(--board);padding:0 .5em;font:700 calc(var(--u)*.9) var(--f-mono);color:var(--bad);letter-spacing:.06em}
+  </style>
+  <div class="head"><div><div class="kick"><b>04</b>Bước 0</div><h2>coco8 để biết máy chạy được. Đừng đo gì trên coco128.</h2>
+    <p class="lede">Hai lệnh, dưới một phút (lần đầu thêm thời gian tải coco8 và yolo26n.pt). Nếu thấy dòng <code>optimizer:</code> và <code>done in</code>, mọi thứ đã sẵn sàng.</p></div></div>
+  <div class="body c2">
+    <div class="col">
+<pre class="term"><span class="d"># 4 ảnh train, 4 ảnh val</span>
+$ python tools/prepare_data.py --source coco8
+$ python tools/train.py --name smoke data=data/coco8/data.yaml epochs=3 imgsz=320
+<span class="d">...</span>
+<span class="y">optimizer:</span> 'optimizer=auto' found, <span class="r">ignoring 'lr0=0.01'</span> ...
+<span class="y">optimizer:</span> AdamW(lr=0.000119, momentum=0.9) ...
+3 epochs completed in 0.002 hours.
+<span class="g">done in 0.17 min</span> -&gt; runs/smoke   <span class="d"># MacBook M4; ~11 giây cả lệnh</span></pre>
+      <div class="callout warn"><b class="k">Dòng đáng đọc nhất của log</b><code>lr0=0.01</code> bị bỏ qua: với <code>optimizer=auto</code>, Ultralytics tự chọn AdamW và tự tính LR. Mục <a href="#cmd" data-go="cmd">Dựng lệnh baseline</a> tính con số đó cho bạn.</div>
+    </div>
+    <div class="col">
+      <span class="lbl" style="--c:var(--bad)">Vì sao coco128 không đo được gì</span>
+      <div class="ring"><span>cùng một tập ảnh</span>
+        <div class="trap"><div class="box" style="background:var(--s4t)"><b>train</b>128 ảnh</div><div class="eq">=</div><div class="box" style="background:var(--s4t)"><b>val</b>128 ảnh</div></div>
+        <p class="small" style="margin:.7em 0 0">Trong <code>coco128.yaml</code>: <code>train: images/train2017</code> và <code>val: images/train2017</code>.</p>
+      </div>
+      <div class="card tint" style="--ct:var(--badt)"><h4>Và tệ hơn: model đã học đúng những ảnh này</h4>
+        <p class="small">coco8 và coco128 lấy từ COCO train2017, chính là dữ liệu <code>yolo26*.pt</code> được pretrain. Chia lại cho sạch cũng không cứu được: mọi ảnh val đều "đã gặp".</p></div>
+      <div class="callout ok"><b class="k">Thay vào đó</b>Dữ liệu N18 của bạn, hoặc <code>construction-ppe</code>: ảnh công trường không có trong COCO, có lớp <i>Person</i>, <i>forklift</i>, <i>helmet</i>... hợp với chuyện robot đi đêm.</div>
+    </div>
+  </div>
+</section>
+
+<section class="board" id="data" data-sec="s4" data-group="1 · Baseline" data-title="Chọn dữ liệu, chia không rò rỉ" style="--c:var(--s4);--ct:var(--s4t)">
+  <style>
+    #data .src{display:flex;flex-direction:column;gap:calc(var(--u)*.55)}
+    #data .src button{all:unset;cursor:pointer;border:1px solid var(--line);border-radius:calc(var(--u)*.7);padding:calc(var(--u)*.7) calc(var(--u)*1);background:var(--board);display:grid;grid-template-columns:1fr auto;gap:.1em 1em}
+    #data .src button b{font:700 calc(var(--u)*1.2)/1.2 var(--f-display)}
+    #data .src button span{grid-column:1;font-size:calc(var(--u)*.98);color:var(--ink3)}
+    #data .src button em{grid-row:span 2;align-self:center;font-style:normal}
+    #data .src button.on{border-color:var(--c);box-shadow:inset 0 0 0 2px var(--c)}
+    #data .rx{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*.6)}
+    #data .rx input{width:100%;border:1px solid var(--line);background:var(--board);border-radius:.45em;padding:.35em .6em;font:calc(var(--u)*1.05) var(--f-mono);color:var(--ink)}
+    #data .files{font:calc(var(--u)*.98)/1.6 var(--f-mono);display:grid;grid-template-columns:1fr auto;gap:0 1em}
+    #data .files i{font-style:normal;font-weight:700}
+  </style>
+  <div class="head"><div><div class="kick"><b>05</b>Bước 1</div><h2>Dữ liệu nào (của bạn hay mặc định), và chia theo gì</h2>
+    <p class="lede">Hai frame liền nhau của một video gần như là một ảnh. Nếu một cái ở train và cái kia ở val, val đo trí nhớ.</p></div></div>
+  <div class="body c12">
+    <div class="col"><div class="src" id="dataPick"></div><pre class="term" id="dataCmd"></pre></div>
+    <div class="col">
+      <div class="card"><span class="lbl">Thử regex nhóm: <code>--group</code></span>
+        <p class="small" style="margin:0 0 .5em">Mọi ảnh có cùng <code>group(1)</code> sẽ vào cùng một split. Sửa regex hoặc tên file và xem nhóm thay đổi.</p>
+        <div class="rx"><label class="field">regex<input id="rxIn" type="text" value="^(.+?)_f\d+$"></label><label class="field">tên file (mỗi dòng một tên, không đuôi)<input id="rxFiles" type="text" value="cong3_sang_f0012, cong3_sang_f0013, cong1_toi_f0200, cong1_toi_f0201, img_0457"></label></div>
+        <div class="files" id="rxOut" style="margin-top:.6em"></div>
+      </div>
+      <div class="callout"><b class="k">Kiểm tra nhanh sau khi chia</b><code>prepare_data.py</code> in số ảnh mỗi split và cảnh báo nếu một tên file nằm ở hai split. Dữ liệu N18 đã chia theo nguồn thì dùng <code>--keep-splits</code>.</div>
+    </div>
+  </div>
+</section>
+
+<section class="board" id="night" data-sec="s1" data-group="1 · Baseline" data-title="Đêm giả: make_night.py" style="--c:var(--s1);--ct:var(--s1t)">
+  <style>
+    #night .lab{display:grid;grid-template-columns:1.35fr 1fr;gap:calc(var(--u)*1.6);flex:1;min-height:0}
+    #night canvas{width:100%;height:auto;border-radius:calc(var(--u)*.7);display:block;background:#000}
+    #night .pair{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*.5)}
+    #night .pair figure{margin:0}#night .pair figcaption{font-size:calc(var(--u)*.9);color:var(--ink3);margin-top:.25em}
+    #night .knobs{display:flex;flex-direction:column;gap:calc(var(--u)*.55)}
+  </style>
+  <div class="head"><div><div class="kick"><b>06</b>Bước 1</div><h2>Cùng cảnh, cùng nhãn, chỉ tắt đèn</h2>
+    <p class="lede">Đây là <b>cùng thuật toán</b> với <code>tools/make_night.py</code>, chạy trong trình duyệt. Kéo thanh trượt, đổi seed.</p></div></div>
+  <div class="lab">
+    <div class="col"><div class="pair"><figure><canvas id="nDay" width="480" height="320"></canvas><figcaption>ngày (ảnh gốc)</figcaption></figure><figure><canvas id="nNight" width="480" height="320"></canvas><figcaption id="nCap">đêm</figcaption></figure></div>
+      <div class="card tint small" style="--ct:var(--s1t)">Ảnh mẫu: <i>construction-ppe</i> (Ultralytics, CC BY 4.0). Nhãn không đổi vì không có pixel nào dịch chỗ: chỉ có độ sáng, màu, nhiễu, nhoè.</div></div>
+    <div class="col">
+      <div class="knobs">
+        <div class="range"><span>strength</span><input id="nStr" type="range" min="0" max="1.5" step="0.05" value="1"><output id="nStrO">1.00</output></div>
+        <div class="range"><span>seed</span><input id="nSeed" type="range" min="0" max="20" step="1" value="3"><output id="nSeedO">3</output></div>
+      </div>
+      <dl class="kv" id="nKv"></dl>
+      <div class="callout warn"><b class="k">Giới hạn phải ghi trong REPORT</b>Đêm thật còn đổi <i>nội dung</i> cảnh: đèn pha, phản quang, người mặc đồ tối, mưa. Train và đo trên cùng bộ lọc này thì một phần "cải thiện" chỉ là học thuộc bộ lọc.</div>
+<pre class="term">$ python tools/make_night.py --data data/&lt;tên&gt;/data.yaml --strength <span id="nCmdS">1.0</span> --preview</pre>
+    </div>
+  </div>
+</section>
+
+<section class="board" id="cmd" data-sec="s4" data-group="1 · Baseline" data-title="Dựng lệnh baseline" style="--c:var(--s4);--ct:var(--s4t)">
+  <style>
+    #cmd .ctl{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*.5) calc(var(--u)*1.4)}
+    #cmd .ctl .range{grid-template-columns:6.5em 1fr 4.2em}
+    #cmd .row{display:flex;gap:calc(var(--u)*.6);align-items:center;flex-wrap:wrap;font-size:calc(var(--u)*1.05)}
+    #cmd .lr{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*.8)}
+    #cmd .lr .stat b{font-size:calc(var(--u)*1.9)}
+    #cmd .strike{text-decoration:line-through;text-decoration-thickness:2px;text-decoration-color:var(--bad)}
+  </style>
+  <div class="head"><div><div class="kick"><b>07</b>Bước 1</div><h2>Lệnh baseline, thời gian ước lượng, và LR thật sự</h2>
+    <p class="lede">Baseline phải đơn giản và chạy lại được. Mọi kỹ thuật sau này đổi <b>một</b> thứ so với lệnh này. Ví dụ với Ultralytics; dùng framework khác thì giữ nguyên ý: đặt LR tay, ghi log, cùng seed.</p></div></div>
+  <div class="body c21">
+    <div class="col">
+      <div class="row"><span class="muted">model</span><div class="seg" id="cModel"></div></div>
+      <div class="ctl">
+        <div class="range" style="grid-column:span 2;grid-template-columns:13em 1fr 4.2em"><span>phút/epoch đo được (n, 640, 600 ảnh)</span><input id="cRate" type="range" min="0.1" max="3" step="0.05" value="0.8"><output id="cRateO"></output></div>
+        <div class="range"><span>epochs</span><input id="cEp" type="range" min="5" max="100" step="5" value="30"><output id="cEpO"></output></div>
+        <div class="range"><span>imgsz</span><input id="cImg" type="range" min="320" max="960" step="32" value="640"><output id="cImgO"></output></div>
+        <div class="range"><span>số ảnh train</span><input id="cN" type="range" min="50" max="3000" step="50" value="600"><output id="cNO"></output></div>
+        <div class="range"><span>số lớp (nc)</span><input id="cNc" type="range" min="1" max="80" step="1" value="12"><output id="cNcO"></output></div>
+        <div class="range"><span>batch</span><input id="cB" type="range" min="4" max="64" step="4" value="16"><output id="cBO"></output></div>
+        <label class="check small"><input id="cAuto" type="checkbox"> để <code>optimizer=auto</code> (mặc định)</label>
+      </div>
+<pre class="term" id="cOut"></pre>
+    </div>
+    <div class="col">
+      <div class="card"><span class="lbl">Ước lượng thời gian</span><div class="stats"><div class="stat"><b id="cMin">–</b><span>phút / run</span></div><div class="stat"><b id="cRuns">–</b><span>run trong 4 giờ</span></div></div>
+        <p class="toy" id="cBasis"></p></div>
+      <div class="card"><span class="lbl">LR model thật sự dùng</span>
+        <div class="lr"><div class="stat"><b id="cOpt">–</b><span>optimizer</span></div><div class="stat"><b id="cLr">–</b><span>LR đỉnh</span></div></div>
+        <p class="small" id="cLrWhy" style="margin-top:.5em"></p></div>
+    </div>
+  </div>
+</section>

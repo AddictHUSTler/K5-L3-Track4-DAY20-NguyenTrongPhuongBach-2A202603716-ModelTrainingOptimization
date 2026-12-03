@@ -1,0 +1,98 @@
+
+<!-- ======================= CHỨNG MINH ======================= -->
+<section class="board" id="seeds" data-sec="s5" data-group="4 · Chứng minh" data-title="May rủi giữa các seed" style="--c:var(--s5);--ct:var(--s5t)">
+  <style>
+    #seeds .wrap{display:grid;grid-template-columns:1.3fr 1fr;gap:calc(var(--u)*1.6);flex:1;min-height:0}
+    #seeds .ctl{display:flex;flex-direction:column;gap:calc(var(--u)*.5)}
+    #seeds .ctl .range{grid-template-columns:9.5em 1fr 4.2em}
+  </style>
+  <div class="head"><div><div class="kick"><b>14</b>Bước 4</div><h2>Một run thắng chưa phải bằng chứng</h2>
+    <p class="lede">Giả sử kỹ thuật B thật sự hơn A một chút. Mỗi seed thêm một chút may rủi. Ta lặp cả thí nghiệm 2,000 lần và đếm: bao nhiêu lần ta kết luận đúng?</p></div></div>
+  <div class="wrap">
+    <div class="col"><svg class="plot" id="sdPlot" viewBox="0 0 640 300"></svg>
+      <div class="stats"><div class="stat"><b id="sdWin1">–</b><span>B thắng với 1 seed</span></div><div class="stat"><b id="sdWrong">–</b><span>kết luận ngược (A thắng)</span></div><div class="stat"><b id="sdCI">–</b><span>CI 95% loại được 0</span></div></div>
+      <p class="toy">.toy · mô phỏng Gauss: mAP(seed) = mức thật + nhiễu riêng run + nhiễu chung của seed (ghép cặp triệt tiêu phần chung).</p></div>
+    <div class="col">
+      <div class="ctl">
+        <div class="range"><span>B hơn A thật sự</span><input id="sdD" type="range" min="0" max="0.03" step="0.001" value="0.006"><output id="sdDO"></output></div>
+        <div class="range"><span>nhiễu riêng mỗi run</span><input id="sdN" type="range" min="0.001" max="0.02" step="0.001" value="0.006"><output id="sdNO"></output></div>
+        <div class="range"><span>nhiễu chung của seed</span><input id="sdC" type="range" min="0" max="0.03" step="0.001" value="0.010"><output id="sdCO"></output></div>
+        <div class="range"><span>số seed (cặp)</span><input id="sdK" type="range" min="1" max="10" step="1" value="2"><output id="sdKO"></output></div>
+      </div>
+      <div class="seg" id="sdMode"><button type="button" data-m="pair" class="on">ghép cặp</button><button type="button" data-m="unpair">không ghép cặp</button></div>
+      <div class="callout" id="sdNote"></div>
+    </div>
+  </div>
+</section>
+
+<section class="board" id="compare" data-sec="s5" data-group="4 · Chứng minh" data-title="Đọc output của compare.py" style="--c:var(--s5);--ct:var(--s5t)">
+  <style>
+    #compare .wrap{display:grid;grid-template-columns:1.25fr 1fr;gap:calc(var(--u)*1.6);flex:1;min-height:0}
+    #compare .ans{display:flex;flex-direction:column;gap:calc(var(--u)*.45)}
+    #compare .ans button{all:unset;cursor:pointer;border:1px solid var(--line);border-radius:calc(var(--u)*.6);padding:calc(var(--u)*.55) calc(var(--u)*.8);font-size:calc(var(--u)*1.05);background:var(--board)}
+    #compare .ans button.right{background:var(--okt);border-color:var(--ok)}#compare .ans button.wrong{background:var(--badt);border-color:var(--bad)}
+  </style>
+  <div class="head"><div><div class="kick"><b>15</b>Bước 4</div><h2>Ba output. Câu nào được viết vào REPORT?</h2>
+    <p class="lede">Đọc hiệu từng cặp, khoảng tin cậy, và p nhỏ nhất có thể với số seed đó. Rồi chọn câu kết luận đúng.</p></div>
+    <div class="grow"></div><div class="seg" id="cpCase"></div></div>
+  <div class="wrap">
+    <pre class="term nocopy" id="cpOut"></pre>
+    <div class="col"><div class="ans" id="cpAns"></div><div class="card" id="cpWhy"><p class="muted">Chọn một câu.</p></div></div>
+  </div>
+</section>
+
+<section class="board" id="thresh" data-sec="s5" data-group="4 · Chứng minh" data-title="Ngưỡng cho ca đêm" style="--c:var(--s5);--ct:var(--s5t)">
+  <style>
+    #thresh .wrap{display:grid;grid-template-columns:1.45fr 1fr;gap:calc(var(--u)*1.6);flex:1;min-height:0}
+    #thresh .big2{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*.8)}
+    #thresh .big2 .card{text-align:center}
+    #thresh .big2 b{display:block;font:800 calc(var(--u)*2.6)/1 var(--f-display)}
+    #thresh .big2 span{font-size:calc(var(--u)*.92);color:var(--ink3)}
+  </style>
+  <div class="head"><div><div class="kick"><b>16</b>Bước 4</div><h2>Một ngưỡng chọn ban ngày, mang ra dùng ban đêm</h2>
+    <p class="lede"><b>Số thật</b> từ run mẫu <code id="thRun">base_s0</code> (construction-ppe, yolo26n, val ngày và val đêm giả). Kéo ngưỡng và xem recall đêm.</p></div></div>
+  <div class="wrap">
+    <div class="col"><svg class="plot" id="thPlot" viewBox="0 0 640 320"></svg>
+      <p class="toy" id="thSrc"></p></div>
+    <div class="col">
+      <div class="range"><span>ngưỡng conf</span><input id="thC" type="range" min="0.01" max="0.95" step="0.01" value="0.5"><output id="thCO"></output></div>
+      <div class="big2"><div class="card"><b id="thRD" style="color:var(--s4)">–</b><span>recall ngày</span></div><div class="card"><b id="thRN">–</b><span>recall đêm</span></div><div class="card"><b id="thPD" style="color:var(--s4)">–</b><span>precision ngày</span></div><div class="card"><b id="thPN">–</b><span>precision đêm</span></div></div>
+      <div class="chips"><button class="chip" type="button" id="thF1D">F1 tốt nhất trên val ngày</button><button class="chip" type="button" id="thF1N">F1 tốt nhất trên val đêm</button><button class="chip" type="button" id="thR45">recall đêm ≥ 0.45</button></div>
+      <div class="callout" id="thNote"></div>
+    </div>
+  </div>
+</section>
+
+<section class="board" id="testonce" data-sec="s5" data-group="4 · Chứng minh" data-title="Test: đúng một lần" style="--c:var(--s5);--ct:var(--s5t)">
+  <style>
+    #testonce .flow{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(var(--u)*1)}
+    #testonce .flow .card{display:flex;flex-direction:column;gap:.3em}
+    #testonce .flow .card .big{font-size:calc(var(--u)*2.6)}
+    #testonce .who{display:grid;grid-template-columns:auto 1fr;gap:.35em .8em;font-size:calc(var(--u)*1.05)}
+  </style>
+  <div class="head"><div><div class="kick"><b>17</b>Bước 4</div><h2>Val để chọn. Test để báo cáo. Không bao giờ ngược lại.</h2>
+    <p class="lede">Mỗi lần bạn nhìn test rồi đổi gì đó, test biến thành val thứ hai và con số báo cáo lạc quan hơn thật.</p></div></div>
+  <div class="body" style="grid-template-rows:auto 1fr">
+    <div class="flow">
+      <div class="card tint" style="--ct:var(--s4t)"><span class="lbl" style="--c:var(--s4)">train</span><div class="big" style="--c:var(--s4)">60%</div><p class="small">model học trên đây (+ ảnh đêm trộn nếu bạn chọn kỹ thuật đó)</p></div>
+      <div class="card tint" style="--ct:var(--s5t)"><span class="lbl">val ngày + val đêm</span><div class="big">20%</div><p class="small">chọn epoch, kỹ thuật, LR, ngưỡng, seed: <b>mọi quyết định</b></p></div>
+      <div class="card tint" style="--ct:var(--s8t)"><span class="lbl" style="--c:var(--s8)">test ngày + test đêm</span><div class="big" style="--c:var(--s8)">20%</div><p class="small">chạm <b>một lần</b>, cho model + ngưỡng đã chốt</p></div>
+    </div>
+    <div class="body c2">
+<pre class="term">$ python tools/evaluate.py runs/mix_s0 --data data/construction-ppe/data.yaml --split test
+<span class="r">test is for the final model only: add --final</span>
+
+$ python tools/evaluate.py runs/mix_s0 --data ... --split test --final
+day   test: mAP50-95 ...
+night test: mAP50-95 ...
+$ cat runs/TEST_LOG.txt
+2026-12-10 15:42:07  runs/mix_s0/weights/best.pt</pre>
+      <div class="col"><div class="who">
+        <span class="tag" style="--c:var(--ok);--ct:var(--okt)">được</span><span>chạy test lần hai vì lần một lỗi đường dẫn; ghi "2 lần, lần 1 lỗi" trong REPORT</span>
+        <span class="tag" style="--c:var(--bad);--ct:var(--badt)">trần 50</span><span>thấy test đêm thấp, quay lại tăng <code>hsv_v</code>, đo test lại, báo con số mới</span>
+        <span class="tag" style="--c:var(--bad);--ct:var(--badt)">trần 50</span><span>chọn ngưỡng 0.25 "vì trên test recall đêm đẹp nhất"</span>
+        <span class="tag" style="--c:var(--ok);--ct:var(--okt)">được</span><span>test đêm thấp hơn val đêm 0.04; giải thích là val nhỏ và đã bị chọn nhiều lần (winner's curse)</span></div>
+        <div class="callout"><b class="k">Vì sao test thường thấp hơn val</b>Bạn đã chọn cấu hình <i>thắng</i> trên val. Một phần chiến thắng đó là may, và may không mang sang test.</div></div>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,28 @@
+{
+ "run": "wsd_s0",
+ "weights": "runs/wsd_s0/weights/best.pt",
+ "split": "test",
+ "imgsz": 640,
+ "env": {
+  "python": "3.12.3",
+  "torch": "2.6.0+cu124",
+  "ultralytics": "8.4.226",
+  "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+  "git": "e077e8a-dirty"
+ },
+ "inputs": {
+  "weights_sha256": "c99731be14816b9cc35b490a823534cd91fd9ba16a3d65a9a6b9b80e3abe63c1",
+  "data_split_sha256": "619a48479600db6a32b95c92e1931149ed1ed24ffe48cb45d0d921cdf5c669b1",
+  "threshold": 0.3403,
+  "imgsz_override": null,
+  "device": "0",
+  "preview": false
+ },
+ "threshold": 0.3403,
+ "map50_95": 0.5281880786575539,
+ "map50": 0.7412833882509801,
+ "precision": 0.8528532316765236,
+ "recall": 0.6789198476389484,
+ "n_classes_seen": 12
+}

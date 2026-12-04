@@ -18,10 +18,11 @@ from __future__ import annotations
 
 import argparse
 import math
+from pathlib import Path
 import time
 import types
 
-from common import RUNS, default_device, env_info, write_json
+from common import RUNS, default_device, env_info, file_digest, read_json, split_digest, write_json
 
 
 def parse_kv(items: list[str]) -> dict:
@@ -81,6 +82,7 @@ def install_schedule(model, kind: str, decay: float):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--name", required=True, help="run name, e.g. base_s0 (end with _s<seed> to pair runs)")
+    ap.add_argument("--reuse", action="store_true", help="reuse an existing complete run with matching settings")
     ap.add_argument("--schedule", default="linear", choices=["linear", "cosine", "wsd", "constant"])
     ap.add_argument("--decay", type=float, default=0.2, help="WSD decay fraction")
     ap.add_argument("--lpft", type=int, default=0, help="LP-FT: epochs of stage 1 (frozen backbone)")
@@ -89,18 +91,50 @@ def main():
     ap.add_argument("kv", nargs="*", help="Ultralytics train arguments as key=value")
     a = ap.parse_args()
 
-    from ultralytics import YOLO
-
     kv = parse_kv(a.kv)
     kv.setdefault("model", "yolo26n.pt")
     kv.setdefault("device", default_device())
     kv.setdefault("plots", True)
     model_path = kv.pop("model")
+    data = kv.get("data")
+    data_file = Path(data) if isinstance(data, str) else None
+    if data_file is not None and data_file.is_file():
+        try:
+            # The best checkpoint depends on both the training data and validation scores.
+            data_splits = {split: split_digest(data_file.resolve(), split) for split in ("train", "val")}
+        except (OSError, ValueError) as exc:
+            ap.error(str(exc))
+    else:
+        data_splits = None
+    record = {"name": a.name, "model": model_path, "schedule": a.schedule, "decay": a.decay,
+              "lpft": a.lpft, "args": dict(kv),
+              "data_sha256": file_digest(data_file) if data_splits else None,
+              "data_splits_sha256": data_splits}
+    if a.lpft:
+        record.update(freeze_layers=a.freeze_layers, ft_lr_mult=a.ft_lr_mult)
+
+    directory = RUNS / a.name
+    run_json = directory / "run.json"
+    if directory.exists() or directory.is_symlink():
+        if a.reuse and data_splits and all(path.is_file() for path in (
+            run_json, directory / "weights" / "best.pt", directory / "results.csv"
+        )):
+            try:
+                saved = read_json(run_json)
+            except (OSError, ValueError):
+                ap.error(f"không đọc được {run_json}. Giữ log cũ và dùng --name mới.")
+            if isinstance(saved, dict) and all(key in saved and saved[key] == value for key, value in record.items()):
+                print(f"Dùng lại run đã hoàn tất ở {directory}.")
+                return
+        ap.error(f"{directory} đã tồn tại. Chỉ dùng lại run đã hoàn tất với cùng dữ liệu và cấu hình. Giữ log cũ và dùng --name mới.")
+    if a.lpft and (RUNS / (a.name + "_stage1")).exists():
+        ap.error("đã có log giai đoạn 1 của LP-FT. Giữ log cũ và dùng --name mới.")
+
+    from ultralytics import YOLO
+
     common = dict(project=str(RUNS), exist_ok=True)
     t0 = time.time()
-    record = {"name": a.name, "model": model_path, "schedule": a.schedule, "decay": a.decay,
-              "lpft": a.lpft, "args": dict(kv), "env": env_info()}
-
+    record["env"] = env_info()
     if a.lpft:
         total = int(kv.get("epochs", 100))
         if kv.get("optimizer", "auto") == "auto":
